@@ -9,6 +9,7 @@ import {
   findUserByEmailForAuth,
   normalizeEmail,
   toSessionUser,
+  updateUserPasswordByEmail,
 } from '../../lib/auth/user-repo.js'
 import { flattenFieldErrors, loginSchema } from '../../lib/auth/validation.js'
 import {
@@ -30,6 +31,22 @@ const hostname = process.env.HOST ?? '127.0.0.1'
 function validateInternalUserPayload(payload) {
   if (!payload || typeof payload !== 'object') {
     return 'Dados do usuario ausentes.'
+  }
+
+  if (typeof payload.email !== 'string' || !payload.email.trim()) {
+    return 'E-mail do usuario ausente.'
+  }
+
+  if (typeof payload.passwordHash !== 'string' || !payload.passwordHash.trim()) {
+    return 'Hash da senha ausente.'
+  }
+
+  return null
+}
+
+function validateInternalPasswordUpdatePayload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return 'Dados de atualizacao ausentes.'
   }
 
   if (typeof payload.email !== 'string' || !payload.email.trim()) {
@@ -188,6 +205,52 @@ async function handleInternalCreateUser(request, response) {
   }
 }
 
+async function handleInternalUpdatePassword(request, response) {
+  let payload
+
+  try {
+    payload = await readJson(request)
+  } catch (error) {
+    json(response, error?.status === 413 ? 413 : 400, {
+      message:
+        error?.status === 413
+          ? 'Dados de atualizacao muito grandes.'
+          : 'Nao foi possivel ler os dados de atualizacao.',
+    })
+    return
+  }
+
+  const errorMessage = validateInternalPasswordUpdatePayload(payload)
+
+  if (errorMessage) {
+    json(response, 400, { message: errorMessage })
+    return
+  }
+
+  try {
+    const updatedUser = await updateUserPasswordByEmail(payload.email, payload.passwordHash)
+
+    if (!updatedUser) {
+      json(response, 404, { message: 'Usuario nao encontrado.' })
+      return
+    }
+
+    void publishEventSafely({
+      type: 'auth.password_updated',
+      source: 'auth-service',
+      payload: {
+        userId: updatedUser.id,
+        email: updatedUser.email,
+      },
+    })
+
+    json(response, 200, { message: 'Senha atualizada com sucesso.' })
+  } catch (error) {
+    console.error('[auth-service] Failed to update user password', error)
+    json(response, 500, { message: 'Nao foi possivel atualizar a senha.' })
+  }
+}
+
 async function handleCurrentUser(request, response) {
   const sessionTokens = getCookieValues(request, getSessionCookieName())
   const sessionUsers = sessionTokens
@@ -244,6 +307,15 @@ async function route(request, response) {
     }
 
     await handleInternalCreateUser(request, response)
+    return
+  }
+
+  if (request.method === 'POST' && url.pathname === '/internal/auth/users/password') {
+    if (!validateInternalRequest(request, response, json)) {
+      return
+    }
+
+    await handleInternalUpdatePassword(request, response)
     return
   }
 

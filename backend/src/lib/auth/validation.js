@@ -32,6 +32,20 @@ export const registerSchema = z
     path: ['confirmPassword'],
   })
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+})
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Confirme a senha.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'A confirmação de senha não confere.',
+    path: ['confirmPassword'],
+  })
+
 export function flattenFieldErrors(error) {
   return Object.fromEntries(
     Object.entries(error.flatten().fieldErrors).flatMap(([key, value]) =>

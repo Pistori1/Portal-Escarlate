@@ -35,6 +35,15 @@ const services = {
       '3003',
     ),
   },
+  passwordRecovery: {
+    name: 'password-recovery',
+    target: getServiceTarget(
+      'PASSWORD_RECOVERY_SERVICE_URL',
+      'PASSWORD_RECOVERY_SERVICE_HOST',
+      'PASSWORD_RECOVERY_SERVICE_PORT',
+      '3009',
+    ),
+  },
   email: {
     name: 'email',
     target: getServiceTarget('EMAIL_SERVICE_URL', 'EMAIL_SERVICE_HOST', 'EMAIL_SERVICE_PORT', '3005'),
@@ -83,6 +92,13 @@ function pickService(pathname) {
     pathname === '/api/auth/verify-email'
   ) {
     return services.registration
+  }
+
+  if (
+    pathname === '/api/auth/password/forgot' ||
+    pathname === '/api/auth/password/reset'
+  ) {
+    return services.passwordRecovery
   }
 
   if (pathname.startsWith('/api/auth')) {

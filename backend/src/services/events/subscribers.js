@@ -26,6 +26,12 @@ export function getSubscribersForEvent(eventType) {
         url: new URL('/internal/events', emailServiceUrl).toString(),
       },
     ],
+    'email.password_recovery_requested': [
+      {
+        service: 'email-service',
+        url: new URL('/internal/events', emailServiceUrl).toString(),
+      },
+    ],
   }
 
   return subscribers[eventType] ?? []

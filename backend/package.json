@@ -8,6 +8,7 @@
     "dev:gateway": "node --env-file=../.env --watch src/server.js",
     "dev:auth": "node --env-file=../.env --watch src/services/auth/server.js",
     "dev:registration": "node --env-file=../.env --watch src/services/registration/server.js",
+    "dev:password-recovery": "node --env-file=../.env --watch src/services/password-recovery/server.js",
     "dev:email": "node --env-file=../.env --watch src/services/email/server.js",
     "dev:news": "node --env-file=../.env --watch src/services/news/server.js",
     "dev:ai": "node --env-file=../.env --watch src/services/ai/server.js",

@@ -17,6 +17,11 @@ const processes = [
     args: ['--env-file=../.env', '--watch', 'src/services/registration/server.js'],
   },
   {
+    name: 'password-recovery-service',
+    command: process.execPath,
+    args: ['--env-file=../.env', '--watch', 'src/services/password-recovery/server.js'],
+  },
+  {
     name: 'email-service',
     command: process.execPath,
     args: ['--env-file=../.env', '--watch', 'src/services/email/server.js'],

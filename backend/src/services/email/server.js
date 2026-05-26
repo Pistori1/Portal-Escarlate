@@ -13,6 +13,7 @@ import {
   testGoogleRefreshToken,
   verifyGoogleOAuthState,
 } from './lib/google-oauth.js'
+import { sendPasswordRecoveryEmail } from './lib/send-password-recovery-email.js'
 import { sendVerificationEmail } from './lib/send-verification-email.js'
 import { json, noContent, readJson } from '../../shared/http/json.js'
 import { getSessionUser } from '../../shared/http/session-user.js'
@@ -53,16 +54,36 @@ function validateVerificationPayload(payload) {
   return null
 }
 
+function validatePasswordRecoveryPayload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return 'Dados do e-mail ausentes.'
+  }
+
+  if (typeof payload.to !== 'string' || !payload.to.trim()) {
+    return 'Destinatario do e-mail ausente.'
+  }
+
+  if (typeof payload.recoveryUrl !== 'string' || !payload.recoveryUrl.trim()) {
+    return 'URL de recuperacao ausente.'
+  }
+
+  return null
+}
+
 function validateEventPayload(payload) {
   if (!payload || typeof payload !== 'object') {
     return 'Evento ausente.'
   }
 
-  if (payload.type !== 'email.verification_requested') {
-    return 'Tipo de evento nao suportado pelo servico de e-mail.'
+  if (payload.type === 'email.verification_requested') {
+    return validateVerificationPayload(payload.payload)
   }
 
-  return validateVerificationPayload(payload.payload)
+  if (payload.type === 'email.password_recovery_requested') {
+    return validatePasswordRecoveryPayload(payload.payload)
+  }
+
+  return 'Tipo de evento nao suportado pelo servico de e-mail.'
 }
 
 async function handleVerificationEmail(request, response) {
@@ -135,19 +156,35 @@ async function handleInternalEvent(request, response) {
   }
 
   try {
-    await sendVerificationEmail({
-      to: payload.payload.to.trim(),
-      verificationUrl: payload.payload.verificationUrl.trim(),
-    })
-    void publishEventSafely({
-      type: 'email.verification_sent',
-      source: 'email-service',
-      payload: {
+    if (payload.type === 'email.password_recovery_requested') {
+      await sendPasswordRecoveryEmail({
         to: payload.payload.to.trim(),
-        requestedEventId: payload.id ?? '',
-        via: 'event-bus',
-      },
-    })
+        recoveryUrl: payload.payload.recoveryUrl.trim(),
+      })
+      void publishEventSafely({
+        type: 'email.password_recovery_sent',
+        source: 'email-service',
+        payload: {
+          to: payload.payload.to.trim(),
+          requestedEventId: payload.id ?? '',
+          via: 'event-bus',
+        },
+      })
+    } else {
+      await sendVerificationEmail({
+        to: payload.payload.to.trim(),
+        verificationUrl: payload.payload.verificationUrl.trim(),
+      })
+      void publishEventSafely({
+        type: 'email.verification_sent',
+        source: 'email-service',
+        payload: {
+          to: payload.payload.to.trim(),
+          requestedEventId: payload.id ?? '',
+          via: 'event-bus',
+        },
+      })
+    }
 
     json(response, 200, {
       message: 'Evento processado com sucesso.',

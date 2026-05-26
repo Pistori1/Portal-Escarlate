@@ -40,6 +40,9 @@ export function LoginForm({ active, initialNotice, onUnknownEmail }: LoginFormPr
       message={message}
       meta={
         <>
+          <Link className={styles.textLink} to="/forgot-password">
+            Esqueci minha senha
+          </Link>
           <Link className={styles.textLink} to="/termos-de-uso">
             Termos de uso
           </Link>

@@ -61,6 +61,22 @@ export async function createUser(input) {
   }
 }
 
+export async function updateUserPasswordByEmail(email, passwordHash) {
+  try {
+    const result = await query(
+      `update ${USERS_TABLE}
+          set password = $2
+        where email = $1
+      returning id, email, role, created_at`,
+      [normalizeEmail(email), passwordHash],
+    )
+
+    return result.rows[0] ?? null
+  } catch (error) {
+    throw new Error(`Failed to update user password: ${error.message}`)
+  }
+}
+
 export function toSessionUser(user) {
   return {
     id: String(user.id),

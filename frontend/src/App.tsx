@@ -8,6 +8,8 @@ import { SettingsPage } from './pages/dashboard/SettingsPage'
 import { FictionalNewsPage } from './pages/news/FictionalNewsPage'
 import { NewsSummaryPage } from './pages/news-summary/NewsSummaryPage'
 import { NewsSummaryPreparePage } from './pages/news-summary/NewsSummaryPreparePage'
+import { ForgotPasswordPage } from './pages/forgot-password/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/reset-password/ResetPasswordPage'
 import { TermsPage } from './pages/terms/TermsPage'
 import { VerifyEmailPage } from './pages/verify-email/VerifyEmailPage'
 import { apiFetch } from './lib/api'
@@ -59,9 +61,16 @@ function HomePage() {
 
 function LoginPage() {
   const location = useLocation()
-  const verified = new URLSearchParams(location.search).get('verified') === '1'
+  const params = new URLSearchParams(location.search)
+  const verified = params.get('verified') === '1'
+  const reset = params.get('reset') === '1'
+  const loginNotice = reset
+    ? 'Senha redefinida com sucesso. Faça login com a nova senha.'
+    : verified
+      ? 'E-mail verificado. Login liberado.'
+      : undefined
 
-  return <AuthEntryPage initialMode="login" loginNotice={verified ? 'E-mail verificado. Login liberado.' : undefined} />
+  return <AuthEntryPage initialMode="login" loginNotice={loginNotice} />
 }
 
 export function App() {
@@ -71,6 +80,8 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/termos-de-uso" element={<TermsPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/configuracoes" element={<SettingsPage />} />
       <Route path="/news/portal-escarlate" element={<FictionalNewsPage />} />

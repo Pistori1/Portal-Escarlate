@@ -15,6 +15,10 @@ function getServiceDatabaseEnvName() {
     return 'REGISTRATION_DATABASE_URL'
   }
 
+  if (entrypoint.includes('/services/password-recovery/')) {
+    return 'PASSWORD_RECOVERY_DATABASE_URL'
+  }
+
   if (entrypoint.includes('/services/news/')) {
     return 'NEWS_DATABASE_URL'
   }
